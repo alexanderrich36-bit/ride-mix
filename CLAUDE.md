@@ -20,7 +20,6 @@ Personal, non-commercial web app: generates BPM- and key-matched Spotify playlis
 
 ## Project rules
 
-- Keep this project separate from any employer files, tools or accounts. Nothing from work goes in this repo.
 - Never commit API keys, tokens or personal data. User-provided keys live only in the browser's localStorage.
 - Spotify auth is Authorization Code with PKCE (no client secret). Local testing uses `http://127.0.0.1:<port>`, not `localhost`.
 - Do not write code until the plan and MVP scope are agreed.
