@@ -11,6 +11,28 @@
 
 export const DIAL = { min: 10, max: 180, step: 5, startDeg: 135, sweepDeg: 270 };
 
+// The dial's drawing: a w x h box (the svg viewBox), the gauge centred at (c, c) with radius r. The gauge
+// centre is NOT the middle of the box: the bottom of a 270 degree gauge is empty, so the box is cut short
+// (h is less than w). app.js draws from these numbers, and dialPointerAngle uses them to find the centre.
+export const DIAL_VIEW = { w: 280, h: 236, c: 140, r: 100 };
+
+// The invisible touch area. It MUST stay inside the drawing box. The svg is allowed to paint outside its
+// box (overflow: visible, so the knob and numbers are not clipped), and an earlier hit circle with
+// radius 140 spilled 44 units below the box and covered the 30/45/60/90 quick-length buttons, so taps
+// on them landed on the dial instead. If you change DIAL_VIEW, a test checks this still holds.
+export function dialHitBox(v = DIAL_VIEW) {
+  return { x: 0, y: 0, width: v.w, height: v.h };
+}
+
+// Angle (degrees, 0 = right, 90 = down) from the gauge centre to a pointer position. `rect` is the svg's
+// on-screen box. The centre sits at c/w across and c/h down that box, not at its middle, so using the
+// middle made the value jump when a finger first touched the dial.
+export function dialPointerAngle(rect, clientX, clientY, v = DIAL_VIEW) {
+  const cx = rect.left + (rect.width * v.c) / v.w;
+  const cy = rect.top + (rect.height * v.c) / v.h;
+  return (Math.atan2(clientY - cy, clientX - cx) * 180) / Math.PI;
+}
+
 const clamp = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
 
 export function valueToAngle(v, d = DIAL) {

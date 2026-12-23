@@ -22,7 +22,7 @@ import { loadSettings, saveSettings, setPath, exportCode, importCode } from './s
 import { hrZones, estimateMaxHr, DEFAULT_ZONE_BPM, DEFAULT_WARM_BPM } from './zones.js';
 import { cadenceFromPace, formatPace, DEFAULT_CADENCE_MODEL } from './cadence.js';
 import { parseStravaCsv, summarizeStrava, paceForHr, speedForHr } from './strava.js';
-import { DIAL, valueToAngle, angleToValue, polar, arcPath, springStep, springDone } from './ui-kit.js';
+import { DIAL, DIAL_VIEW, dialHitBox, dialPointerAngle, valueToAngle, angleToValue, polar, arcPath, springStep, springDone } from './ui-kit.js';
 import { createAuth, createSpotifyClient, SpotifyError } from './spotify.js';
 import { fetchAudioFeatures } from './providers/reccobeats.js';
 import { lookupByIsrc, SonovaultAuthError } from './providers/sonovault.js';
@@ -188,8 +188,8 @@ function keyHue(code) {
 // speed are references that link to the user's own Strava history. No vibration, no sounds, no notifications.
 const ZONE_NAMES = ['Recovery', 'Endurance', 'Tempo', 'Threshold', 'Max effort'];
 const clampN = (x, lo, hi) => Math.min(hi, Math.max(lo, x));
-const DC = 140; // dial centre in its 280 x 280 drawing
-const DRAD = 100; // dial radius
+const DC = DIAL_VIEW.c; // dial centre (same value across and down); the sizes live in src/ui-kit.js
+const DRAD = DIAL_VIEW.r; // dial radius
 
 function activeCadence() {
   const l = last();
@@ -243,6 +243,7 @@ function suggestionHtml() {
 function dialHtml(mins) {
   const a = valueToAngle(mins);
   const [kx, ky] = polar(DC, DC, DRAD, a);
+  const hit = dialHitBox();
   const ticks = [30, 60, 90, 120, 150]
     .map((v) => {
       const [x, y] = polar(DC, DC, DRAD + 27, valueToAngle(v));
@@ -250,12 +251,12 @@ function dialHtml(mins) {
     })
     .join('');
   return `<div class="dial" id="dial" role="slider" tabindex="0" aria-label="Mix length in minutes" aria-valuemin="${DIAL.min}" aria-valuemax="${DIAL.max}" aria-valuenow="${mins}" aria-valuetext="${mins} minutes">
-    <svg viewBox="0 0 280 236" aria-hidden="true">
+    <svg viewBox="0 0 ${DIAL_VIEW.w} ${DIAL_VIEW.h}" aria-hidden="true">
       <path class="dial-track" d="${arcPath(DC, DC, DRAD, 135, 405)}"/>
       <path class="dial-prog" d="${arcPath(DC, DC, DRAD, 135, Math.max(a, 135.01))}"/>
       ${ticks}
       <g class="dial-knob" transform="translate(${kx.toFixed(1)} ${ky.toFixed(1)})"><circle class="knob-o" r="17"/><circle class="knob-i" r="6"/></g>
-      <circle class="dial-hit" cx="${DC}" cy="${DC}" r="${DC}"/>
+      <rect class="dial-hit" x="${hit.x}" y="${hit.y}" width="${hit.width}" height="${hit.height}"/>
     </svg>
     <div class="dial-c"><span class="dial-val num">${mins}</span><span class="dial-unit">minutes</span><span class="dial-cap" id="dial-cap">${esc(dialCaption())}</span></div>
   </div>`;
@@ -465,8 +466,7 @@ function setMinutes(v) {
 
 let drag = null;
 function dragTo(e) {
-  const r = $('#dial svg').getBoundingClientRect();
-  const ang = (Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2)) * 180) / Math.PI;
+  const ang = dialPointerAngle($('#dial svg').getBoundingClientRect(), e.clientX, e.clientY);
   const v = angleToValue(ang, drag.prev);
   if (v !== drag.prev) {
     drag.prev = v;

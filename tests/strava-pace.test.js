@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseCsv, parseStravaCsv, summarizeStrava, linfit, paceForHr, speedForHr } from '../src/strava.js';
 import { cadenceFromPace, formatPace, DEFAULT_CADENCE_MODEL } from '../src/cadence.js';
-import { DIAL, valueToAngle, angleToValue, polar, arcPath, springStep, springDone } from '../src/ui-kit.js';
+import { readFileSync } from 'node:fs';
+import { DIAL, DIAL_VIEW, dialHitBox, dialPointerAngle, valueToAngle, angleToValue, polar, arcPath, springStep, springDone } from '../src/ui-kit.js';
 import { playlistName } from '../src/pipeline.js';
 import { defaultSettings, exportCode, importCode } from '../src/store.js';
 
@@ -162,6 +163,35 @@ test('dial geometry helpers', () => {
   assert.ok(Math.abs(x2 - 100) < 1e-9 && Math.abs(y2 - 150) < 1e-9);
   assert.match(arcPath(100, 100, 50, 135, 405), /^M.*A50 50 0 1 1 /); // 270 degrees is a large arc
   assert.match(arcPath(100, 100, 50, 135, 200), /A50 50 0 0 1 /);
+});
+
+test('dial touch area stays inside the drawing, so it never covers the quick-length buttons below it', () => {
+  const box = dialHitBox();
+  assert.ok(box.x >= 0 && box.y >= 0, 'starts inside the box');
+  assert.ok(box.x + box.width <= DIAL_VIEW.w, 'not wider than the box');
+  assert.ok(box.y + box.height <= DIAL_VIEW.h, 'not taller than the box (the old circle spilled 44 units below)');
+  // the arc itself (its two lowest points are its ends) plus the 17 unit knob must sit inside the box, or
+  // the touch area would not cover the knob. The empty bottom of the full circle may pass the box edge.
+  const lowest = Math.max(polar(DIAL_VIEW.c, DIAL_VIEW.c, DIAL_VIEW.r, DIAL.startDeg)[1], polar(DIAL_VIEW.c, DIAL_VIEW.c, DIAL_VIEW.r, DIAL.startDeg + DIAL.sweepDeg)[1]);
+  assert.ok(lowest + 17 <= DIAL_VIEW.h, `arc ends at ${lowest}`);
+  assert.ok(DIAL_VIEW.c - DIAL_VIEW.r - 17 >= 0 && DIAL_VIEW.c + DIAL_VIEW.r + 17 <= DIAL_VIEW.w);
+  // app.js only draws, so guard the one line that caused the bug: the touch area must be the box, not a circle
+  const src = readFileSync(new URL('../src/app.js', import.meta.url), 'utf8');
+  assert.match(src, /<rect class="dial-hit"/);
+  assert.doesNotMatch(src, /<circle class="dial-hit"/);
+});
+
+test('dial pointer angle is measured from the gauge centre, not the middle of the box', () => {
+  const rect = { left: 10, top: 20, width: 280, height: 236 }; // 1 unit = 1 pixel
+  // three o'clock, level with the gauge centre (140, 140 in the drawing)
+  assert.equal(dialPointerAngle(rect, 10 + 140 + 80, 20 + 140), 0);
+  // straight above the gauge centre is -90 degrees, which angleToValue maps to the middle of the range
+  assert.equal(dialPointerAngle(rect, 10 + 140, 20 + 40), -90);
+  assert.equal(angleToValue(-90), 95);
+  // the same spots on a dial drawn twice as big
+  const big = { left: 0, top: 0, width: 560, height: 472 };
+  assert.equal(dialPointerAngle(big, 280 + 160, 280), 0);
+  assert.equal(dialPointerAngle(big, 280, 280 - 160), -90);
 });
 
 test('spring settles on its target, with a small overshoot', () => {

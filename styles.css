@@ -153,7 +153,8 @@ button:active { transform: scale(0.95); transition-duration: 0.08s; }
 .pilltabs button[aria-selected='true'] { color: var(--on-zone); }
 
 /* ---- length dial ---- */
-.dial { position: relative; width: min(100%, 300px); margin: 0 auto; aspect-ratio: 280 / 236; user-select: none; -webkit-user-select: none; outline-offset: 6px; }
+/* The aspect-ratio below must match DIAL_VIEW (w / h) in src/ui-kit.js. See docs/DECISIONS.md, "Dial touch area". */
+.dial { position: relative; width: min(100%, 300px); margin: 0 auto; aspect-ratio: 280 / 236; user-select: none; -webkit-user-select: none; touch-action: none; outline-offset: 6px; }
 .dial svg { width: 100%; height: 100%; display: block; overflow: visible; }
 .dial-track, .dial-prog { fill: none; stroke-width: 18; stroke-linecap: round; }
 .dial-track { stroke: var(--track); }
