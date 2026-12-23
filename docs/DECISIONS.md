@@ -30,11 +30,30 @@ Success test: after one-time setup, generating a playlist takes under 30 seconds
 ## Data sources and why
 
 - **Spotify** gives the track list (Liked Songs with `added_at`, playlists) and creates the playlist. Spotify's own `audio-features` and `audio-analysis` endpoints are deprecated, so tempo and key come from elsewhere.
-- **ReccoBeats** is the primary tempo, key and energy source. Reasons: keyless, accepts Spotify track IDs, allows browser requests from any origin (checked live), and returns energy. Verified live for one track only.
-- **Sonovault** is the fallback for tracks ReccoBeats lacks, looked up by ISRC. Reasons: its CORS is open, and its tempo and key come from DJ-grade analysis. Limits: 1,000 free lookups a month, one credit per lookup. It has no energy field.
-- **FreqBlog** was rejected for the first version. It deliberately blocks browser requests (only freqblog.com is allowed, checked with preflight requests), so it needs a server proxy. Add a small Cloudflare Worker if ReccoBeats coverage turns out to be poor.
+- **ReccoBeats** is the primary tempo and energy source. Reasons: keyless, accepts Spotify track IDs, allows browser requests from any origin (checked on a real response), and returns energy. Real-account results (Dec 2026, a library of about 1,300 liked songs): batches of 40 IDs worked and no rate limiting appeared. It had tempo for 70% of the whole library but only 29% of songs liked in the last 3 months (newer releases are the weak spot). The gaps are real: for a missing track it answers HTTP 200 with an empty list, not an error. Its tempo matched Spotify's own analysis on 18 of 18 checked tracks. **Its keys are not reliable**, see "Key accuracy and the planned Sonovault relay" below.
+- **Sonovault** looks up by ISRC and returns tempo and a Camelot key. Its keys were the most accurate we tested. Limits: 1,000 free lookups a month, one credit per lookup, no energy field. **A web page cannot call it directly.** Its real responses carry no `access-control-allow-origin` header and set `cross-origin-resource-policy: same-origin`, so browsers block the read. Its preflight (OPTIONS) answer does look open, which is what the first version of these notes relied on. Always test a real GET response, never only the preflight. The response is a bare track with the fields `id, title, releases, artists, isrc, duration, bpm, key_alphanumeric, key_musical, key_open, keys, genre, subgenre`. Today `src/providers/sonovault.js` is wired in only as a fallback for tracks ReccoBeats lacks, and in a browser that call fails until the relay described below exists.
+- **FreqBlog** was rejected for the first version. It deliberately blocks browser requests (only freqblog.com is allowed, checked with preflight requests), so it needs a server proxy.
+- **Other key sources checked (Dec 2026) and ruled out for now:**
+  - GetSongBPM: free but requires a backlink, looks up by name only, redirects to another host and sent no browser-access header on its error response (so it would also need a relay). Not tested for accuracy.
+  - Audiometa: free, allows browser calls, but looks up by name search only (no ISRC or Spotify ID), had no audio features for 15 of 17 matched tracks, and loose name matching picked wrong songs. Its catalog is still being filled in. Revisit if it adds an ID lookup.
+  - SoundNet on RapidAPI: looks up by Spotify ID and allows browser calls, but its free plan is 5 requests a day (hard limit), which cannot serve this app.
+  - Soundcharts: paid from $50 a month, and its terms limit use to professional activities.
+  - Beatport: its API is reportedly open only to approved partners (secondary sources only), and unofficial workarounds would likely break its terms.
 - Tracks with no tempo anywhere are skipped and reported. They never block a ride.
 - Results are cached forever per track. A "not found" is cached for 7 days. A lookup outage is never cached as "not found".
+
+## Key accuracy and the planned Sonovault relay
+
+- **Finding (Dec 2026):** the Camelot conversion in `src/camelot.js` is correct (checked against the standard table, and by feeding it keys confirmed in Rekordbox). The problem is the data: ReccoBeats' key and mode are often wrong. On 16 tracks whose keys were confirmed in Spotify's own analysis (and in Rekordbox for the two that were spot-checked), ReccoBeats' key was an exact match for 3 and compatible for 9 (compatible means the same key, a neighbour on the wheel, or the relative major or minor). Sonovault was exact for 9 and compatible for 15, and returned no key for 2 of the 18 (not found).
+- **Caveats:** the sample is small (18 tracks) and was chosen by the app's own planner, which clustered on ReccoBeats' keys, so it is somewhat unfavourable to ReccoBeats. The gap is still large. Spotify's analysis is the reference here, not absolute truth. Only tracks ReccoBeats already had were tested, so Sonovault's coverage of the tracks ReccoBeats lacks is unknown.
+- **Consequence:** the "smooth key changes" count on the result screen is only as good as the keys behind it. With ReccoBeats keys alone it overstates what the mix does.
+- **Planned design (decided, not built yet):**
+  1. Tempo and energy keep coming from ReccoBeats. Sonovault's tempo differed from Spotify's by more than 1 BPM on 1 of 16 tracks, while ReccoBeats matched on all 18. Sonovault tempo is used only when ReccoBeats has none.
+  2. Keys come from Sonovault, looked up by ISRC, only for tracks inside the chosen tempo window, with a cap per run. Results are cached forever, so the 1,000 free lookups a month stretch across runs.
+  3. Browser access needs a small relay (a Cloudflare Worker on the free tier). It forwards only `GET /v1/tracks/isrc/{isrc}` to `api.sonovault.now` and adds the browser-access headers. It stores no secret: each user's own Sonovault key travels through it from their browser. One person deploys it once, and everyone else pastes its address into Settings.
+  4. **ReccoBeats stays as the fallback for keys.** If the Sonovault key is missing, is rejected (401 or 403), the monthly credits run out (429 with no Retry-After header), the relay is unreachable, or a track is not found, the app uses ReccoBeats' key for that track and marks it unverified. A failure never stops a ride. When the credits run out, further Sonovault calls stop for that run, and keys already cached keep working. `src/providers/sonovault.js` already raises separate auth and quota errors for this.
+  5. The result screen counts only verified keys in its smooth-change line, and says plainly when keys are estimates.
+- **Not built yet:** the relay, the app changes, and the wording.
 
 ## Strava baseline, pace and cadence
 
@@ -95,14 +114,16 @@ Running cadence is different: it is the runner's own steps per minute, matched 1
 
 ## Still unverified (test these first)
 
-1. Real Spotify sign-in, playlist creation, and the order read-back with a real account.
-2. Whether Spotify's Mix toggle appears on playlists created through the API.
-3. Whether followed or editorial playlists can be read (Spotify has restricted some).
-4. The playlist-items field name (`track` versus `item`). The code accepts both.
-5. ReccoBeats: batch size limit, rate limits, and how many of the real library it covers.
-6. Sonovault: exact response wrapper. The code accepts a bare track, `{data}` or `{track}`.
-7. Strava export: the real column names in `activities.csv`. The parser looks columns up by name and is tested on a made-up file only. Check it against a real export before trusting the numbers.
-8. Whether a real runner's cadence-to-pace line and heart-rate-to-pace line fit well. The code falls back to defaults or says "not enough data" when they do not.
+Verified with a real account (Dec 2026): Spotify sign-in, reading about 1,300 liked songs and the playlist list, creating a private playlist, and the order read-back (no mismatch warning, and the order shown in Spotify matched the app's tracklist). ReccoBeats accepted batches of 40 IDs with no rate limiting across about 1,300 lookups. Sonovault returns a bare track (see the field list above).
+
+Still open:
+1. Whether Spotify's Mix toggle appears on playlists created through the API (not checked yet).
+2. Whether followed or editorial playlists can be read. The playlist list loaded, but it is unknown whether it includes followed ones.
+3. The playlist-items field name (`track` versus `item`). The code accepts both and the real run worked, but which one Spotify sent was not logged.
+4. Sonovault: key accuracy beyond the 18-track sample, its coverage of tracks ReccoBeats lacks, and the relay (not built).
+5. ReccoBeats coverage on a different library. A listener who likes newer releases may see coverage nearer 29% than 70%.
+6. Strava export: the real column names in `activities.csv`. The parser looks columns up by name and is tested on a made-up file only. Check it against a real export before trusting the numbers.
+7. Whether a real runner's cadence-to-pace line and heart-rate-to-pace line fit well. The code falls back to defaults or says "not enough data" when they do not.
 
 Use Settings, "Copy debug report" to capture what happened.
 

@@ -1,12 +1,19 @@
 /*
  * HANDOFF NOTES (for the next person or LLM)
  * WHY: backup source by ISRC for tracks ReccoBeats lacks. DJ-grade tempo and key, but 1,000 free lookups a month, so pipeline.js caps lookups per run and stops on quota errors.
- * CHANGE: the response wrapper is unverified; pickTrack accepts several shapes. Confirm with a real key.
+ * KNOWN PROBLEM (verified Dec 2026): a browser CANNOT read this API directly. Real responses carry no
+ *   access-control-allow-origin header and set cross-origin-resource-policy: same-origin, so fetch() fails in
+ *   the page even though the OPTIONS preflight looks fine. Calls work from Node or curl only. The planned fix
+ *   is a small relay (Cloudflare Worker), see "Key accuracy and the planned Sonovault relay" in docs/DECISIONS.md.
+ *   Until then the fallback in pipeline.js does nothing useful in a browser.
+ * WHY IT IS STILL THE KEY SOURCE: its keys matched Spotify's analysis far better than ReccoBeats' (15 of 16 compatible against 9 of 16).
+ * CHANGE: the response is a bare track (verified); pickTrack also accepts {data} or {track}, which were never seen.
  */
-// Sonovault fallback: BPM + key by ISRC. 1 credit per lookup, 1,000 free credits a month.
-// Documented: GET /v1/tracks/isrc/{isrc}, header x-api-key, CORS open (*), tracks carry bpm and
-// key_alphanumeric (Camelot style, e.g. "10B"); both are null when a track is not analysed yet.
-// UNVERIFIED until we have a key: the exact response wrapper. We accept a bare track, {data}, or {track}.
+// Sonovault: BPM + key by ISRC. 1 credit per lookup, 1,000 free credits a month.
+// Verified: GET /v1/tracks/isrc/{isrc}, header x-api-key. The track has id, title, releases, artists, isrc,
+// duration, bpm, key_alphanumeric (Camelot, e.g. "10B"), key_musical, key_open, keys, genre, subgenre.
+// bpm and key are null when a track is not analysed yet, and a track it does not know answers 404.
+// Its BPM differed from Spotify's by more than 1 on 1 of 16 checked tracks, so prefer ReccoBeats for tempo.
 
 import { normalizeCamelot } from '../camelot.js';
 

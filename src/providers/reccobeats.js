@@ -1,11 +1,16 @@
 /*
  * HANDOFF NOTES (for the next person or LLM)
  * WHY: primary tempo/key/energy source. Needs no key, allows browser requests, accepts Spotify IDs. Retries on 429, splits a chunk on 400, and reports errors without throwing so one bad chunk does not lose the rest.
- * CHANGE: chunk size and concurrency are arguments. Unverified: real rate limits and coverage (see docs/DECISIONS.md).
+ * CHANGE: chunk size and concurrency are arguments. Real-library results are in docs/DECISIONS.md.
+ * TRUST: tempo is reliable (matched Spotify's analysis on 18 of 18 tracks). KEY AND MODE ARE OFTEN WRONG
+ *   (compatible with Spotify's key on only 9 of 16 tracks), so do not present them as verified. See
+ *   "Key accuracy and the planned Sonovault relay" in docs/DECISIONS.md.
  */
 // ReccoBeats audio features: keyless, browser-friendly, accepts Spotify track IDs.
-// Verified live (Dec 2026) for one track: returns tempo, key (pitch class 0-11), mode, energy.
-// UNVERIFIED: batch size limit, rate limits, coverage. Chunk size is a setting; a 400/414 splits the chunk.
+// Verified live (Dec 2026) on about 1,300 tracks: returns tempo, key (pitch class 0-11), mode, energy.
+// Batches of 40 IDs work with no rate limiting seen. Coverage was 70% of a whole library but 29% of recent
+// likes. A track it does not know comes back as HTTP 200 with nothing for that ID, not as an error.
+// Chunk size is a setting; a 400/414 splits the chunk.
 
 import { sleep as defaultSleep } from '../util.js';
 
