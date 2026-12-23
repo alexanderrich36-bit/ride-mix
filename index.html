@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en" data-theme="dark" data-zone="2" data-font="montserrat">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0d1014">
+  <title>Ride Mix</title>
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <!-- Fonts: Montserrat is the default. Settings can switch to the phone's own font or to Barlow (condensed).
+       All are free on Google Fonts. To change the defaults, edit --display and --body at the top of styles.css. -->
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700;800&family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@500;600&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="shell">
+    <header class="top">
+      <div class="wordmark">Ride Mix</div>
+      <div class="top-r">
+        <span id="status" class="status"></span>
+        <button class="icon-btn" data-action="openDrawer" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" aria-hidden="true"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></svg>
+        </button>
+      </div>
+    </header>
+    <main class="grid">
+      <div class="col-l">
+        <section id="controls" aria-label="Workout"></section>
+        <div id="actionbar" class="actionbar"></div>
+      </div>
+      <div class="col-r">
+        <section id="output" aria-live="polite"></section>
+      </div>
+    </main>
+  </div>
+  <div id="drawer-root"></div>
+  <div id="wizard-root"></div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <script type="module" src="src/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,11 @@
+{
+  "name": "ride-mix",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "BPM- and key-matched Spotify playlists for cycling and running",
+  "scripts": {
+    "test": "node --test \"tests/*.test.js\"",
+    "dev": "node serve.mjs"
+  }
+}
