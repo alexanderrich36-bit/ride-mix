@@ -278,7 +278,7 @@ function runBlock() {
     <p class="cadline">Cadence about <b><span id="cad-est">${activeCadence()}</span> steps a minute</b> <span id="cad-src">${l.spmOverride ? '(set by you)' : fromStrava ? '(from your Strava runs)' : '(estimated from pace)'}</span></p>
     <details class="fold"><summary>Adjust cadence and matching</summary>
       <div>
-        <label class="field"><span>Your own cadence, steps a minute (leave empty to use the estimate)</span><input class="inp" inputmode="numeric" data-set="last.spmOverride" data-type="int" data-min="100" data-max="220" value="${l.spmOverride ?? ''}" placeholder="${activeCadence()}"></label>
+        <label class="field"><span>Your own cadence, steps a minute (leave empty to use the estimate)</span><input class="inp" inputmode="numeric" data-set="last.spmOverride" data-type="int" data-min="100" data-max="220" value="${esc(l.spmOverride ?? '')}" placeholder="${activeCadence()}"></label>
         <div class="seg" role="group" aria-label="Tempo matching">
           ${[['match', 'Same tempo'], ['half', 'Half-time'], ['both', 'Either']].map(([v, t]) => `<button data-action="cadenceMode" data-v="${v}" aria-pressed="${l.cadenceMode === v}">${t}</button>`).join('')}
         </div>
@@ -853,8 +853,8 @@ function renderDrawer() {
       </section>
       <section class="sec"><h3>Heart rate</h3>
         <div class="kv">
-          <label class="field"><span>Max heart rate</span><input class="inp" inputmode="numeric" data-set="maxHr" data-type="int" data-rerender="1" value="${s.maxHr ?? ''}" placeholder="${estimateMaxHr(s.age) ?? 'e.g. 185'}"></label>
-          <label class="field"><span>Age (to estimate)</span><input class="inp" inputmode="numeric" data-set="age" data-type="int" value="${s.age ?? ''}"></label>
+          <label class="field"><span>Max heart rate</span><input class="inp" inputmode="numeric" data-set="maxHr" data-type="int" data-rerender="1" value="${esc(s.maxHr ?? '')}" placeholder="${estimateMaxHr(s.age) ?? 'e.g. 185'}"></label>
+          <label class="field"><span>Age (to estimate)</span><input class="inp" inputmode="numeric" data-set="age" data-type="int" value="${esc(s.age ?? '')}"></label>
         </div>
         <button class="btn" data-action="estimateHr">Estimate max heart rate from age</button>
         <label class="field"><span>Zone method</span>
@@ -863,19 +863,19 @@ function renderDrawer() {
             <option value="karvonen" ${s.hrMethod === 'karvonen' ? 'selected' : ''}>Karvonen (uses resting heart rate)</option>
             <option value="manual" ${s.hrMethod === 'manual' ? 'selected' : ''}>Manual (copy from Strava or Garmin)</option>
           </select></label>
-        ${s.hrMethod === 'karvonen' ? `<label class="field"><span>Resting heart rate</span><input class="inp" inputmode="numeric" data-set="restingHr" data-type="int" data-rerender="1" value="${s.restingHr ?? ''}"></label>` : ''}
-        ${s.hrMethod === 'manual' ? [1, 2, 3, 4, 5].map((z) => { const m = s.manualZones?.[z - 1] || ['', '']; return `<div class="zrow"><b style="color:var(--z${z})">Z${z}</b><input class="inp" inputmode="numeric" data-manual="${z - 1}.0" value="${m[0]}" placeholder="low" aria-label="Zone ${z} low"><input class="inp" inputmode="numeric" data-manual="${z - 1}.1" value="${m[1]}" placeholder="high" aria-label="Zone ${z} high"></div>`; }).join('') : ''}
+        ${s.hrMethod === 'karvonen' ? `<label class="field"><span>Resting heart rate</span><input class="inp" inputmode="numeric" data-set="restingHr" data-type="int" data-rerender="1" value="${esc(s.restingHr ?? '')}"></label>` : ''}
+        ${s.hrMethod === 'manual' ? [1, 2, 3, 4, 5].map((z) => { const m = s.manualZones?.[z - 1] || ['', '']; return `<div class="zrow"><b style="color:var(--z${z})">Z${z}</b><input class="inp" inputmode="numeric" data-manual="${z - 1}.0" value="${esc(m[0])}" placeholder="low" aria-label="Zone ${z} low"><input class="inp" inputmode="numeric" data-manual="${z - 1}.1" value="${esc(m[1])}" placeholder="high" aria-label="Zone ${z} high"></div>`; }).join('') : ''}
         ${zones ? `<p class="small">${zones.map((z) => `Z${z.zone} ${z.lo}–${z.hi}`).join(' · ')}</p>` : ''}
       </section>
       <section class="sec"><h3>Music tempo per zone</h3>
         <p class="small">Starting points, not measurements. Research supports one broad band (about 125 to 140 bpm) for steady exercise. The splits inside it are estimates. Edit freely.</p>
-        ${[1, 2, 3, 4, 5].map((z) => `<div class="zrow"><b style="color:var(--z${z})">Z${z}</b><input class="inp" inputmode="numeric" data-set="zoneBpm.${z}.0" data-type="int" data-rerender="1" value="${s.zoneBpm[z][0]}" aria-label="Zone ${z} lowest tempo"><input class="inp" inputmode="numeric" data-set="zoneBpm.${z}.1" data-type="int" data-rerender="1" value="${s.zoneBpm[z][1]}" aria-label="Zone ${z} highest tempo"></div>`).join('')}
-        <div class="zrow"><b class="muted">Warm</b><input class="inp" inputmode="numeric" data-set="warmBpm.0" data-type="int" value="${s.warmBpm[0]}" aria-label="Warm-up lowest tempo"><input class="inp" inputmode="numeric" data-set="warmBpm.1" data-type="int" value="${s.warmBpm[1]}" aria-label="Warm-up highest tempo"></div>
+        ${[1, 2, 3, 4, 5].map((z) => `<div class="zrow"><b style="color:var(--z${z})">Z${z}</b><input class="inp" inputmode="numeric" data-set="zoneBpm.${z}.0" data-type="int" data-rerender="1" value="${esc(s.zoneBpm[z][0])}" aria-label="Zone ${z} lowest tempo"><input class="inp" inputmode="numeric" data-set="zoneBpm.${z}.1" data-type="int" data-rerender="1" value="${esc(s.zoneBpm[z][1])}" aria-label="Zone ${z} highest tempo"></div>`).join('')}
+        <div class="zrow"><b class="muted">Warm</b><input class="inp" inputmode="numeric" data-set="warmBpm.0" data-type="int" value="${esc(s.warmBpm[0])}" aria-label="Warm-up lowest tempo"><input class="inp" inputmode="numeric" data-set="warmBpm.1" data-type="int" value="${esc(s.warmBpm[1])}" aria-label="Warm-up highest tempo"></div>
         <button class="btn" data-action="resetZones">Reset to starting points</button>
         <div class="field"><span>Your library by tempo (zone ${last().zone} window highlighted)</span>${histogramSvg(vals, zWin)}</div>
       </section>
       <section class="sec"><h3>Filters</h3>
-        <label class="field"><span>Skip tracks longer than (minutes)</span><input class="inp" inputmode="numeric" data-set="maxTrackMin" data-type="int" data-min="3" data-max="60" value="${s.maxTrackMin}"></label>
+        <label class="field"><span>Skip tracks longer than (minutes)</span><input class="inp" inputmode="numeric" data-set="maxTrackMin" data-type="int" data-min="3" data-max="60" value="${esc(s.maxTrackMin)}"></label>
         <p class="small">Keeps hour-long DJ mixes and live sets out of ride playlists.</p>
       </section>
       <section class="sec"><h3>Backup tempo source</h3>
@@ -937,8 +937,8 @@ function renderWizard() {
   } else if (step === 2) {
     body = `${dots}<h2>Your heart rate</h2>
       <p class="muted">Used to label the effort zones. You can copy zones from Strava or Garmin later.</p>
-      <div class="kv"><label class="field"><span>Max heart rate</span><input class="inp" inputmode="numeric" id="wizMax" value="${s.maxHr ?? ''}" placeholder="e.g. 185"></label>
-      <label class="field"><span>Or your age</span><input class="inp" inputmode="numeric" id="wizAge" value="${s.age ?? ''}" placeholder="to estimate"></label></div>
+      <div class="kv"><label class="field"><span>Max heart rate</span><input class="inp" inputmode="numeric" id="wizMax" value="${esc(s.maxHr ?? '')}" placeholder="e.g. 185"></label>
+      <label class="field"><span>Or your age</span><input class="inp" inputmode="numeric" id="wizAge" value="${esc(s.age ?? '')}" placeholder="to estimate"></label></div>
       <div class="sheet-actions"><button class="btn" data-action="wizBack">Back</button><button class="btn solid" data-action="wizHr">Next</button></div>`;
   } else {
     body = `${dots}<h2>Backup tempo source</h2>

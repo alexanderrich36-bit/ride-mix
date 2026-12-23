@@ -54,6 +54,13 @@ Success test: after one-time setup, generating a playlist takes under 30 seconds
 - The developer app owner needs Spotify Premium. The Personal tier (formerly Development Mode) allows only 5 users. The plan is for the end user to create the app on their own account during setup.
 - Playlist order: tracks are added in sequential requests of at most 100, then the playlist is read back and compared. A mismatch shows a warning. Spotify's "Smart Reorder" button would undo the arc, and the UI tells the user not to use it. Shuffle must be off.
 
+## What is trusted: setup codes, forms and the debug report
+
+- **A pasted setup code is untrusted text.** `importCode` in `src/store.js` does not merge the pasted JSON. It builds fresh settings through `cleanSettings()`, which copies only known fields, only with the right type and a sensible range, and replaces anything else with the default for that field. Unknown fields (including `__proto__`) are dropped. One bad field never blocks the import. Why: `app.js` prints settings into HTML, and a pasted value must not be able to break the page.
+- **When you add a setting**, add its check to `cleanSettings()` and a test. Otherwise an import silently resets it to the default. The allowed text values (ranges, modes, typefaces) must match the options in `app.js`.
+- **Settings saved in the browser's own storage are not run through `cleanSettings()`** (only imports are). Instead, every value `app.js` prints into a form box goes through `esc()`, and a test fails if a raw one appears. If you ever load settings from anywhere other than this device, validate them on load too.
+- **The debug report leaves out personal numbers** (age, heart rates, manual zones, the Strava summary), because it gets pasted into chats. It shows `[set, left out]` instead, so "no max heart rate set" bugs are still visible. Keys and tokens are redacted as before. Add new personal settings to `PERSONAL` in `src/debug.js`. The report still includes the last run's cadence, pace and tracklist, which are needed to debug tempo matching.
+
 ## How a mix is chosen (`src/pipeline.js` and `src/planner.js`)
 
 1. Read the source (Liked Songs in a date range, or a chosen playlist).

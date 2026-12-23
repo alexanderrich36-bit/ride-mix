@@ -1,7 +1,9 @@
 /*
  * HANDOFF NOTES (for the next person or LLM)
  * WHY: lets the user copy a report of settings, recent log lines and the last run and paste it to Claude. Secrets (keys, tokens) are redacted before anything is copied.
+ *   Personal numbers (age, heart rates, the Strava summary) are left out too, see reportSettings().
  * CHANGE: if you add a new secret setting, make sure its name matches the SECRET pattern.
+ *   If you add a new personal setting, add its name to PERSONAL.
  */
 // In-memory log plus a copyable debug report. Secrets are redacted before anything leaves the page.
 
@@ -19,6 +21,18 @@ export function redact(value, depth = 0) {
     return out;
   }
   return value;
+}
+
+// Health and fitness numbers never go into the report, because it is pasted into chats and issues.
+// We keep a marker so a bug that depends on "no max heart rate set" is still visible.
+// CHANGE: if you add a new personal setting (weight, resting pulse and so on), add its name here and a line in the test.
+const PERSONAL = ['age', 'maxHr', 'restingHr', 'manualZones'];
+
+export function reportSettings(settings) {
+  const s = { ...settings };
+  for (const k of PERSONAL) if (k in s) s[k] = s[k] == null ? null : '[set, left out]';
+  if ('strava' in s) s.strava = s.strava ? '[imported, left out]' : null;
+  return s;
 }
 
 export function createLogger(max = 200, now = () => new Date().toISOString()) {
@@ -43,7 +57,7 @@ export function buildReport({ version, settings, logger, extra = {}, userAgent =
       when: new Date().toISOString(),
       url: url.split('?')[0] + (url.includes('demo=1') ? '?demo=1' : ''),
       userAgent,
-      settings: redact(settings),
+      settings: redact(reportSettings(settings)),
       extra: redact(extra),
       log: logger.entries().slice(-60),
     },
